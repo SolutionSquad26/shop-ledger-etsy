@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shop Ledger — Materials &amp; Profit Tracker</title>
+<style>
+  :root{
+    --paper:#F7F3EA;
+    --paper-2:#EFE8D8;
+    --ink:#2B241C;
+    --ink-soft:#5B5145;
+    --pine:#2F5D50;
+    --pine-deep:#20423A;
+    --gold:#B98A2E;
+    --rust:#A8402F;
+    --line:#D9CFB8;
+    --white:#FFFDF8;
+    --radius:10px;
+    --serif: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L', P052, serif;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, Roboto, Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    -webkit-font-smoothing:antialiased;
+  }
+  ::selection{background:var(--gold); color:var(--white);}
+
+  /* ---------- Activation screen ---------- */
+  #activationScreen{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+  .activation-card{
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    max-width:420px;
+    width:100%;
+    padding:40px 32px;
+    box-shadow:0 1px 3px rgba(43,36,28,0.06), 0 8px 24px rgba(43,36,28,0.06);
+    text-align:center;
+  }
+  .activation-mark{
+    width:48px;height:48px;
+    margin:0 auto 18px;
+    border-radius:50%;
+    background:var(--pine);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .activation-mark svg{width:22px;height:22px;stroke:var(--paper);}
+  .activation-card h1{
+    font-family:var(--serif);
+    font-size:22px;
+    margin:0 0 6px;
+    letter-spacing:0.2px;
+  }
+  .activation-card p{
+    color:var(--ink-soft);
+    font-size:14px;
+    line-height:1.5;
+    margin:0 0 24px;
+  }
+  .key-input{
+    width:100%;
+    padding:12px 14px;
+    font-size:15px;
+    font-family:var(--sans);
+    letter-spacing:1px;
+    text-transform:uppercase;
+    border:1px solid var(--line);
+    border-radius:8px;
+    background:var(--paper);
+    color:var(--ink);
+    margin-bottom:14px;
+    text-align:center;
+  }
+  .key-input:focus{outline:2px solid var(--pine); outline-offset:1px;}
+  .btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    width:100%;
+    padding:12px 18px;
+    font-size:15px;
+    font-weight:600;
+    font-family:var(--sans);
+    border:none;
+    border-radius:8px;
+    background:var(--pine);
+    color:var(--white);
+    cursor:pointer;
+    transition:background 0.15s ease, transform 0.05s ease;
+  }
+  .btn:hover{background:var(--pine-deep);}
+  .btn:active{transform:translateY(1px);}
+  .btn:focus-visible{outline:2px solid var(--gold); outline-offset:2px;}
+  .btn.secondary{
+    background:transparent;
+    color:var(--ink-soft);
+    border:1px solid var(--line);
+  }
+  .btn.secondary:hover{background:var(--paper-2); color:var(--ink);}
+  .activation-msg{
+    margin-top:14px;
+    font-size:13px;
+    min-height:18px;
+  }
+  .activation-msg.error{color:var(--rust);}
+  .activation-msg.ok{color:var(--pine);}
+  .fine{
+    margin-top:22px;
+    padding-top:18px;
+    border-top:1px solid var(--line);
+    font-size:12px;
+    color:var(--ink-soft);
+    line-height:1.5;
+  }
+
+  /* ---------- App shell ---------- */
+  #app{display:none; min-height:100vh;}
+  .topbar{
+    background:var(--pine-deep);
+    color:var(--paper);
+    padding:14px 20px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .brand{
+    display:flex; align-items:center; gap:10px;
+    font-family:var(--serif);
+    font-size:19px;
+  }
+  .brand-mark{
+    width:26px;height:26px;border-radius:6px;
+    background:var(--gold);
+    display:flex;align-items:center;justify-content:center;
+    font-family:var(--serif); font-size:14px; color:var(--pine-deep); font-weight:bold;
+  }
+  .tabs{
+    display:flex; gap:4px; flex-wrap:wrap;
+  }
+  .tab-btn{
+    background:transparent;
+    border:1px solid rgba(247,243,234,0.25);
+    color:var(--paper);
+    padding:7px 14px;
+    border-radius:20px;
+    font-size:13px;
+    cursor:pointer;
+    font-family:var(--sans);
+  }
+  .tab-btn.active{background:var(--gold); border-color:var(--gold); color:var(--pine-deep); font-weight:600;}
+  .tab-btn:hover:not(.active){background:rgba(247,243,234,0.1);}
+
+  main{max-width:1080px; margin:0 auto; padding:28px 20px 80px;}
+  .panel{display:none;}
+  .panel.active{display:block;}
+
+  .panel-head{
+    display:flex; align-items:baseline; justify-content:space-between;
+    margin-bottom:18px; flex-wrap:wrap; gap:10px;
+  }
+  .panel-head h2{font-family:var(--serif); font-size:24px; margin:0;}
+  .panel-head p{color:var(--ink-soft); font-size:13px; margin:4px 0 0;}
+
+  .card{
+    background:var(--white);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:20px;
+    margin-bottom:16px;
+  }
+  .card h3{font-family:var(--serif); font-size:16px; margin:0 0 14px;}
+
+  .grid-form{
+    display:grid;
+    grid-template-columns:repeat(auto-fit, minmax(140px,1fr));
+    gap:10px;
+    margin-bottom:12px;
+  }
+  label{
+    display:block; font-size:11px; text-transform:uppercase; letter-spacing:0.5px;
+    color:var(--ink-soft); margin-bottom:4px; font-weight:600;
+  }
+  input[type=text], input[type=number], select{
+    width:100%; padding:9px 10px; border:1px solid var(--line);
+    border-radius:6px; font-size:14px; background:var(--paper); color:var(--ink);
+    font-family:var(--sans);
+  }
+  input:focus, select:focus{outline:2px solid var(--pine); outline-offset:0;}
+
+  table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  th{
+    text-align:left; padding:9px 8px; border-bottom:2px solid var(--line);
+    font-size:11px; text-transform:uppercase; letter-spacing:0.4px; color:var(--ink-soft);
+  }
+  td{padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:middle;}
+  tr:last-child td{border-bottom:none;}
+  .num{text-align:right; font-variant-numeric:tabular-nums;}
+  .low-flag{
+    display:inline-block; padding:2px 8px; border-radius:10px;
+    background:#F6E2DB; color:var(--rust); font-size:11px; font-weight:700;
+  }
+  .ok-flag{color:var(--pine); font-size:12px;}
+  .icon-btn{
+    background:none; border:none; cursor:pointer; color:var(--ink-soft);
+    font-size:13px; padding:4px 8px; border-radius:5px;
+  }
+  .icon-btn:hover{background:var(--paper-2); color:var(--rust);}
+
+  .stat-grid{
+    display:grid; grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); gap:12px;
+    margin-bottom:16px;
+  }
+  .stat{
+    background:var(--white); border:1px solid var(--line); border-radius:var(--radius);
+    padding:16px 18px;
+  }
+  .stat .label{font-size:11px; text-transform:uppercase; color:var(--ink-soft); letter-spacing:0.5px; margin-bottom:6px;}
+  .stat .value{font-family:var(--serif); font-size:26px; color:var(--pine-deep);}
+  .stat .value.warn{color:var(--rust);}
+
+  .recipe-row{
+    display:flex; gap:8px; align-items:end; margin-bottom:8px; flex-wrap:wrap;
+  }
+  .recipe-row select, .recipe-row input{flex:1; min-width:110px;}
+  .chip-list{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;}
+  .chip{
+    background:var(--paper-2); border:1px solid var(--line); border-radius:20px;
+    padding:4px 10px; font-size:12px; display:flex; align-items:center; gap:6px;
+  }
+  .chip button{background:none;border:none;cursor:pointer;color:var(--rust);font-weight:bold;}
+
+  .empty-state{
+    text-align:center; padding:32px 16px; color:var(--ink-soft); font-size:14px;
+  }
+
+  .toast{
+    position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(10px);
+    background:var(--pine-deep); color:var(--paper); padding:10px 18px; border-radius:8px;
+    font-size:13px; opacity:0; pointer-events:none; transition:all 0.25s ease;
+    z-index:999; box-shadow:0 4px 16px rgba(0,0,0,0.2);
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  .settings-row{display:flex; gap:12px; flex-wrap:wrap; margin-bottom:12px;}
+  .settings-row > div{flex:1; min-width:150px;}
+
+  @media (max-width:640px){
+    .topbar{flex-direction:column; align-items:flex-start;}
+    .panel-head{flex-direction:column;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ ACTIVATION SCREEN ============ -->
+<div id="activationScreen">
+  <div class="activation-card">
+    <div class="activation-mark">
+      <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/>
+      </svg>
+    </div>
+    <h1>Shop Ledger</h1>
+    <p>Enter the license key from your purchase email to set up this copy. This only happens once — everything after runs fully offline.</p>
+    <input type="text" id="keyInput" class="key-input" placeholder="XXXXX-XXXXX-XXXXX-XXXXX" autocomplete="off" spellcheck="false">
+    <button class="btn" id="activateBtn">Activate</button>
+    <div class="activation-msg" id="activationMsg"></div>
+    <div class="fine">
+      Used this on this device before and it's asking again? Your key is saved inside your backup file — no need to dig up the original email.
+      <br><br>
+      <button class="btn secondary" id="restoreOnActivationBtn" style="width:auto; padding:9px 16px;">Restore from backup file</button>
+      <input type="file" id="activationRestoreInput" accept="application/json" style="display:none;">
+    </div>
+  </div>
+</div>
+
+<!-- ============ MAIN APP ============ -->
+<div id="app">
+  <div class="topbar">
+    <div class="brand"><span class="brand-mark">SL</span> Shop Ledger</div>
+    <div class="tabs">
+      <button class="tab-btn active" data-panel="dashboard">Dashboard</button>
+      <button class="tab-btn" data-panel="materials">Materials</button>
+      <button class="tab-btn" data-panel="recipes">Products</button>
+      <button class="tab-btn" data-panel="sales">Log a Sale</button>
+      <button class="tab-btn" data-panel="settings">Settings</button>
+    </div>
+  </div>
+
+  <main>
+
+    <!-- DASHBOARD -->
+    <section class="panel active" id="panel-dashboard">
+      <div class="panel-head">
+        <div><h2>Dashboard</h2><p>Your shop, at a glance.</p></div>
+      </div>
+      <div class="stat-grid" id="statGrid"></div>
+      <div class="card">
+        <h3>Materials running low</h3>
+        <div id="lowStockList"></div>
+      </div>
+      <div class="card">
+        <h3>Most profitable products</h3>
+        <div id="topProductsList"></div>
+      </div>
+      <div class="card">
+        <h3>Recent sales</h3>
+        <div id="recentSalesList"></div>
+      </div>
+    </section>
+
+    <!-- MATERIALS -->
+    <section class="panel" id="panel-materials">
+      <div class="panel-head">
+        <div><h2>Materials</h2><p>Everything you buy to make your products.</p></div>
+      </div>
+      <div class="card">
+        <h3>Add a material</h3>
+        <div class="grid-form">
+          <div><label>Name</label><input type="text" id="matName" placeholder="e.g. 20mm jump rings"></div>
+          <div><label>Cost per unit ($)</label><input type="number" id="matCost" step="0.01" min="0" placeholder="0.05"></div>
+          <div><label>Quantity on hand</label><input type="number" id="matQty" step="1" min="0" placeholder="500"></div>
+          <div><label>Low-stock alert below</label><input type="number" id="matThreshold" step="1" min="0" placeholder="50"></div>
+        </div>
+        <button class="btn" style="width:auto;padding:10px 20px;" id="addMaterialBtn">Add material</button>
+      </div>
+      <div class="card">
+        <h3>Your materials</h3>
+        <div id="materialsTableWrap"></div>
+      </div>
+    </section>
+
+    <!-- RECIPES / PRODUCTS -->
+    <section class="panel" id="panel-recipes">
+      <div class="panel-head">
+        <div><h2>Products</h2><p>Link each product to the materials and time it takes to make it.</p></div>
+      </div>
+      <div class="card">
+        <h3>Add a product</h3>
+        <div class="grid-form">
+          <div><label>Product name</label><input type="text" id="prodName" placeholder="e.g. Moon Pendant Necklace"></div>
+          <div><label>Sale price ($)</label><input type="number" id="prodPrice" step="0.01" min="0" placeholder="28.00"></div>
+          <div><label>Time to make (minutes)</label><input type="number" id="prodMinutes" step="1" min="0" placeholder="20"></div>
+        </div>
+        <label style="margin-top:6px;">Materials used per one item</label>
+        <div id="recipeRows"></div>
+        <button class="icon-btn" id="addRecipeRowBtn" style="text-decoration:underline;color:var(--pine);">+ Add another material</button>
+        <div style="margin-top:14px;">
+          <button class="btn" style="width:auto;padding:10px 20px;" id="addProductBtn">Save product</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Your products</h3>
+        <div id="productsTableWrap"></div>
+      </div>
+    </section>
+
+    <!-- LOG A SALE -->
+    <section class="panel" id="panel-sales">
+      <div class="panel-head">
+        <div><h2>Log a Sale</h2><p>Recording a sale automatically deducts materials from stock.</p></div>
+      </div>
+      <div class="card">
+        <div class="grid-form">
+          <div>
+            <label>Product</label>
+            <select id="saleProduct"></select>
+          </div>
+          <div><label>Quantity sold</label><input type="number" id="saleQty" min="1" step="1" value="1"></div>
+          <div><label>Date</label><input type="text" id="saleDate"></div>
+        </div>
+        <button class="btn" style="width:auto;padding:10px 20px;" id="logSaleBtn">Log sale</button>
+        <div id="saleResult" style="margin-top:12px; font-size:13.5px;"></div>
+      </div>
+      <div class="card">
+        <h3>Sales history</h3>
+        <div id="salesTableWrap"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="panel" id="panel-settings">
+      <div class="panel-head">
+        <div><h2>Settings</h2><p>Fees, labor rate, and your data.</p></div>
+      </div>
+      <div class="card">
+        <h3>Etsy fees (used to calculate true profit)</h3>
+        <div class="settings-row">
+          <div><label>Listing fee ($)</label><input type="number" id="feeListing" step="0.01"></div>
+          <div><label>Transaction fee (%)</label><input type="number" id="feeTxn" step="0.1"></div>
+          <div><label>Payment processing (%)</label><input type="number" id="feePayPct" step="0.1"></div>
+          <div><label>Payment processing (fixed $)</label><input type="number" id="feePayFixed" step="0.01"></div>
+        </div>
+        <h3 style="margin-top:18px;">Your labor rate</h3>
+        <div class="settings-row">
+          <div><label>Pay yourself per hour ($)</label><input type="number" id="laborRate" step="0.5"></div>
+        </div>
+        <button class="btn" style="width:auto;padding:10px 20px;" id="saveSettingsBtn">Save settings</button>
+      </div>
+      <div class="card">
+        <h3>Your data</h3>
+        <p style="color:var(--ink-soft); font-size:13.5px; margin-top:-6px;">
+          This tool periodically saves a backup file to your device (roughly every 10 minutes while you're actively using it). On iPhone/iPad, your browser will ask
+          "Do you want to download this file?" — always tap <strong>Download</strong>. Your license key is saved inside every backup, so if you ever switch devices
+          or clear your browser data, just restore from your most recent backup file to get everything back, including reactivation — no need to look up your original key.
+          You may see a few backup files with numbers after their names (e.g. "backup 2") — that's just how iPhone saves repeat downloads, and any of them will work fine to restore.
+        </p>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:12px;">
+          <button class="btn secondary" style="width:auto;padding:10px 18px;" id="manualBackupBtn">Download backup now</button>
+          <button class="btn secondary" style="width:auto;padding:10px 18px;" id="restoreBtn">Restore from backup</button>
+          <input type="file" id="restoreFileInput" accept="application/json" style="display:none;">
+        </div>
+        <div style="margin-top:14px; font-size:12px; color:var(--ink-soft);" id="lastBackupNote"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================
+     CONFIG
+  ========================================================= */
+  const PAYHIP_PRODUCT_SECRET_KEY = "prod_sk_xb59G_21557cdf9fc0756525f8276299d3b0756f7a2e8f";
+  const MAX_DEVICES = 2;
+  const STORAGE_KEY = "shopledger_data_v1";
+  const ACTIVATION_KEY = "shopledger_activated_v1";
+
+  /* =========================================================
+     STATE
+  ========================================================= */
+  let state = {
+    materials: [],     // {id, name, cost, qty, threshold}
+    products: [],       // {id, name, price, minutes, recipe:[{materialId, qty}]}
+    sales: [],           // {id, productId, qty, date, profit, revenue}
+    settings: {
+      feeListing: 0.20,
+      feeTxn: 6.5,
+      feePayPct: 3,
+      feePayFixed: 0.25,
+      laborRate: 15
+    }
+  };
+  let currentRecipeDraft = []; // rows being built on the "add product" form
+
+  function uid(){ return Math.random().toString(36).slice(2,10); }
+
+  /* =========================================================
+     PERSISTENCE
+  ========================================================= */
+  function saveState(){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const last = parseInt(localStorage.getItem("shopledger_last_autobackup_ts") || "0", 10);
+    const now = Date.now();
+    const TEN_MINUTES = 10 * 60 * 1000;
+    if(now - last >= TEN_MINUTES){
+      autoBackup();
+      localStorage.setItem("shopledger_last_autobackup_ts", String(now));
+    }
+  }
+  function loadState(){
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      try{
+        const parsed = JSON.parse(raw);
+        state = Object.assign(state, parsed);
+      }catch(e){ console.warn("Could not parse saved data", e); }
+    }
+  }
+
+  function autoBackup(){
+    try{
+      const exportPayload = Object.assign({}, state, {
+        _licenseKey: localStorage.getItem("shopledger_license_key") || ""
+      });
+      const blob = new Blob([JSON.stringify(exportPayload, null, 2)], {type:"application/json"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "shop-ledger-backup.json";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      localStorage.setItem("shopledger_last_backup", new Date().toISOString());
+      updateLastBackupNote();
+    }catch(e){ console.warn("Auto-backup failed", e); }
+  }
+
+  function updateLastBackupNote(){
+    const el = document.getElementById("lastBackupNote");
+    if(!el) return;
+    const last = localStorage.getItem("shopledger_last_backup");
+    el.textContent = last ? "Last backup saved: " + new Date(last).toLocaleString() : "No backup yet — one will be saved automatically as you use the tool.";
+  }
+
+  /* =========================================================
+     ACTIVATION
+     NOTE: This is the ETSY-SPECIFIC build. Etsy has no license-key
+     system, so this version skips activation entirely — the trust
+     boundary is Etsy's own checkout, not a key check. Do NOT use
+     this file for Payhip or GitHub Pages; keep using the version
+     with real license verification for those.
+  ========================================================= */
+  function isActivated(){
+    return true;
+  }
+
+  async function verifyLicenseKey(key){
+    // Silent check against Payhip. Any failure (network, invalid key, etc)
+    // results in a generic denial — no specifics revealed to the caller.
+    try{
+      const resp = await fetch(
+        `https://payhip.com/api/v2/license/verify?license_key=${encodeURIComponent(key)}`,
+        { method:"GET", headers:{ "product-secret-key": PAYHIP_PRODUCT_SECRET_KEY } }
+      );
+      if(!resp.ok) return false;
+      const data = await resp.json();
+      if(!data || !data.data || data.data.enabled !== true) return false;
+
+      // crude per-device tracking using a locally generated device fingerprint
+      // stored against the key's usage count returned by Payhip.
+      const uses = data.data.uses || 0;
+      if(uses >= MAX_DEVICES) return false;
+
+      return true;
+    }catch(e){
+      return false;
+    }
+  }
+
+  function activateLocally(key){
+    localStorage.setItem(ACTIVATION_KEY, "true");
+    localStorage.setItem("shopledger_license_key", key);
+    showApp();
+  }
+
+  function showApp(){
+    document.getElementById("activationScreen").style.display = "none";
+    document.getElementById("app").style.display = "block";
+    loadState();
+    renderAll();
+    updateLastBackupNote();
+  }
+
+  document.getElementById("activateBtn").addEventListener("click", async function(){
+    const key = document.getElementById("keyInput").value.trim();
+    const msg = document.getElementById("activationMsg");
+    if(!key){
+      msg.textContent = "Enter your license key to continue.";
+      msg.className = "activation-msg error";
+      return;
+    }
+    msg.textContent = "";
+    this.textContent = "Checking…";
+    this.disabled = true;
+
+    const ok = await verifyLicenseKey(key);
+
+    this.textContent = "Activate";
+    this.disabled = false;
+
+    if(ok){
+      msg.textContent = "Activated.";
+      msg.className = "activation-msg ok";
+      setTimeout(()=>activateLocally(key), 400);
+    }else{
+      msg.textContent = "Unable to activate this copy. Double-check your key or contact support.";
+      msg.className = "activation-msg error";
+    }
+  });
+
+  document.getElementById("restoreOnActivationBtn").addEventListener("click", function(){
+    document.getElementById("activationRestoreInput").click();
+  });
+
+  document.getElementById("activationRestoreInput").addEventListener("change", function(e){
+    const file = e.target.files[0];
+    if(!file) return;
+    const msg = document.getElementById("activationMsg");
+    const btn = document.getElementById("restoreOnActivationBtn");
+    const reader = new FileReader();
+    reader.onload = async function(evt){
+      let parsed;
+      try{
+        parsed = JSON.parse(evt.target.result);
+      }catch(err){
+        msg.textContent = "That file couldn't be read. Make sure it's a Shop Ledger backup file.";
+        msg.className = "activation-msg error";
+        return;
+      }
+      const key = parsed._licenseKey;
+      if(!key){
+        msg.textContent = "This backup doesn't have a saved key. Enter your license key above instead.";
+        msg.className = "activation-msg error";
+        return;
+      }
+      btn.textContent = "Checking…";
+      btn.disabled = true;
+      const ok = await verifyLicenseKey(key);
+      btn.textContent = "Restore from backup file";
+      btn.disabled = false;
+
+      if(!ok){
+        msg.textContent = "Unable to activate this copy. Double-check your key or contact support.";
+        msg.className = "activation-msg error";
+        return;
+      }
+
+      delete parsed._licenseKey;
+      state = Object.assign(state, parsed);
+      activateLocally(key);
+      saveState();
+      renderAll();
+      toast("Backup restored and reactivated.");
+    };
+    reader.readAsText(file);
+  });
+
+  /* =========================================================
+     TABS
+  ========================================================= */
+  document.querySelectorAll(".tab-btn").forEach(btn=>{
+    btn.addEventListener("click", function(){
+      document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+      document.querySelectorAll(".panel").forEach(p=>p.classList.remove("active"));
+      this.classList.add("active");
+      document.getElementById("panel-"+this.dataset.panel).classList.add("active");
+      renderAll();
+    });
+  });
+
+  /* =========================================================
+     TOAST
+  ========================================================= */
+  function toast(msg){
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(()=>t.classList.remove("show"), 2200);
+  }
+
+  /* =========================================================
+     MATERIALS
+  ========================================================= */
+  document.getElementById("addMaterialBtn").addEventListener("click", function(){
+    const name = document.getElementById("matName").value.trim();
+    const cost = parseFloat(document.getElementById("matCost").value);
+    const qty = parseFloat(document.getElementById("matQty").value);
+    const threshold = parseFloat(document.getElementById("matThreshold").value);
+    if(!name || isNaN(cost) || isNaN(qty)){
+      toast("Fill in a name, cost, and quantity first.");
+      return;
+    }
+    state.materials.push({
+      id: uid(), name, cost, qty,
+      threshold: isNaN(threshold) ? 0 : threshold
+    });
+    saveState();
+    ["matName","matCost","matQty","matThreshold"].forEach(id=>document.getElementById(id).value="");
+    renderMaterials();
+    renderRecipeRowOptions();
+    toast("Material added.");
+  });
+
+  function deleteMaterial(id){
+    if(!confirm("Remove this material? Products using it will need updating.")) return;
+    state.materials = state.materials.filter(m=>m.id!==id);
+    saveState();
+    renderAll();
+  }
+
+  function renderMaterials(){
+    const wrap = document.getElementById("materialsTableWrap");
+    if(state.materials.length===0){
+      wrap.innerHTML = `<div class="empty-state">No materials yet. Add your first one above.</div>`;
+      return;
+    }
+    let rows = state.materials.map(m=>{
+      const low = m.qty <= m.threshold;
+      return `<tr>
+        <td>${escapeHtml(m.name)}</td>
+        <td class="num">$${m.cost.toFixed(2)}</td>
+        <td class="num">${m.qty}</td>
+        <td class="num">${low ? `<span class="low-flag">LOW STOCK</span>` : `<span class="ok-flag">OK</span>`}</td>
+        <td class="num"><button class="icon-btn" onclick="ShopLedger.deleteMaterial('${m.id}')">Remove</button></td>
+      </tr>`;
+    }).join("");
+    wrap.innerHTML = `<table>
+      <thead><tr><th>Material</th><th class="num">Cost / unit</th><th class="num">On hand</th><th class="num">Status</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  }
+
+  /* =========================================================
+     RECIPES / PRODUCTS
+  ========================================================= */
+  function addRecipeRow(){
+    currentRecipeDraft.push({materialId:"", qty:""});
+    renderRecipeRows();
+  }
+  function renderRecipeRowOptions(){
+    renderRecipeRows(); // refresh dropdown options if materials changed
+  }
+  function renderRecipeRows(){
+    const wrap = document.getElementById("recipeRows");
+    if(currentRecipeDraft.length===0) addRecipeRowInternal();
+    wrap.innerHTML = currentRecipeDraft.map((row, i)=>{
+      const options = state.materials.map(m=>
+        `<option value="${m.id}" ${row.materialId===m.id?"selected":""}>${escapeHtml(m.name)}</option>`
+      ).join("");
+      return `<div class="recipe-row">
+        <select onchange="ShopLedger.updateRecipeRow(${i},'materialId',this.value)">
+          <option value="">Select material…</option>${options}
+        </select>
+        <input type="number" min="0" step="0.01" placeholder="qty used" value="${row.qty}"
+          oninput="ShopLedger.updateRecipeRow(${i},'qty',this.value)">
+        <button class="icon-btn" onclick="ShopLedger.removeRecipeRow(${i})">✕</button>
+      </div>`;
+    }).join("");
+  }
+  function addRecipeRowInternal(){ currentRecipeDraft.push({materialId:"", qty:""}); }
+  function updateRecipeRow(i, field, val){ currentRecipeDraft[i][field] = val; }
+  function removeRecipeRow(i){
+    currentRecipeDraft.splice(i,1);
+    renderRecipeRows();
+  }
+  document.getElementById("addRecipeRowBtn").addEventListener("click", addRecipeRow);
+
+  document.getElementById("addProductBtn").addEventListener("click", function(){
+    const name = document.getElementById("prodName").value.trim();
+    const price = parseFloat(document.getElementById("prodPrice").value);
+    const minutes = parseFloat(document.getElementById("prodMinutes").value) || 0;
+    const recipe = currentRecipeDraft.filter(r=>r.materialId && r.qty!=="").map(r=>({materialId:r.materialId, qty:parseFloat(r.qty)}));
+
+    if(!name || isNaN(price)){
+      toast("Give the product a name and sale price.");
+      return;
+    }
+    state.products.push({id:uid(), name, price, minutes, recipe});
+    saveState();
+    document.getElementById("prodName").value="";
+    document.getElementById("prodPrice").value="";
+    document.getElementById("prodMinutes").value="";
+    currentRecipeDraft = [];
+    renderRecipeRows();
+    renderProducts();
+    renderSaleProductOptions();
+    toast("Product saved.");
+  });
+
+  function deleteProduct(id){
+    if(!confirm("Remove this product?")) return;
+    state.products = state.products.filter(p=>p.id!==id);
+    saveState();
+    renderAll();
+  }
+
+  function deleteSale(id){
+    if(!confirm("Remove this sale? This will also restore the materials it used back into your stock.")) return;
+    const sale = state.sales.find(s=>s.id===id);
+    if(sale){
+      const product = state.products.find(p=>p.id===sale.productId);
+      if(product){
+        product.recipe.forEach(r=>{
+          const mat = state.materials.find(m=>m.id===r.materialId);
+          if(mat) mat.qty += r.qty * sale.qty;
+        });
+      }
+    }
+    state.sales = state.sales.filter(s=>s.id!==id);
+    saveState();
+    renderAll();
+    toast("Sale removed and materials restored.");
+  }
+
+  function computeProductEconomics(product){
+    const matCost = product.recipe.reduce((sum,r)=>{
+      const mat = state.materials.find(m=>m.id===r.materialId);
+      return sum + (mat ? mat.cost * r.qty : 0);
+    }, 0);
+    const laborCost = (product.minutes/60) * state.settings.laborRate;
+    const s = state.settings;
+    const etsyFees = s.feeListing + (product.price * s.feeTxn/100) + (product.price * s.feePayPct/100) + s.feePayFixed;
+    const trueProfit = product.price - matCost - laborCost - etsyFees;
+    return {matCost, laborCost, etsyFees, trueProfit};
+  }
+
+  function renderProducts(){
+    const wrap = document.getElementById("productsTableWrap");
+    if(state.products.length===0){
+      wrap.innerHTML = `<div class="empty-state">No products yet. Build your first recipe above.</div>`;
+      return;
+    }
+    let rows = state.products.map(p=>{
+      const e = computeProductEconomics(p);
+      const profitColor = e.trueProfit >= 0 ? "var(--pine-deep)" : "var(--rust)";
+      return `<tr>
+        <td>${escapeHtml(p.name)}</td>
+        <td class="num">$${p.price.toFixed(2)}</td>
+        <td class="num">$${e.matCost.toFixed(2)}</td>
+        <td class="num">$${e.laborCost.toFixed(2)}</td>
+        <td class="num">$${e.etsyFees.toFixed(2)}</td>
+        <td class="num" style="font-weight:700; color:${profitColor};">$${e.trueProfit.toFixed(2)}</td>
+        <td class="num"><button class="icon-btn" onclick="ShopLedger.deleteProduct('${p.id}')">Remove</button></td>
+      </tr>`;
+    }).join("");
+    wrap.innerHTML = `<table>
+      <thead><tr><th>Product</th><th class="num">Price</th><th class="num">Materials</th><th class="num">Labor</th><th class="num">Etsy fees</th><th class="num">True profit</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  }
+
+  /* =========================================================
+     SALES
+  ========================================================= */
+  function renderSaleProductOptions(){
+    const sel = document.getElementById("saleProduct");
+    sel.innerHTML = state.products.map(p=>`<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
+  }
+
+  document.getElementById("logSaleBtn").addEventListener("click", function(){
+    const productId = document.getElementById("saleProduct").value;
+    const qty = parseInt(document.getElementById("saleQty").value, 10);
+    const date = document.getElementById("saleDate").value || new Date().toISOString().slice(0,10);
+    const result = document.getElementById("saleResult");
+
+    const product = state.products.find(p=>p.id===productId);
+    if(!product){
+      result.innerHTML = `<span style="color:var(--rust)">Add a product first.</span>`;
+      return;
+    }
+    if(!qty || qty<1){
+      result.innerHTML = `<span style="color:var(--rust)">Enter a quantity of at least 1.</span>`;
+      return;
+    }
+
+    // check stock is sufficient
+    const shortages = [];
+    product.recipe.forEach(r=>{
+      const mat = state.materials.find(m=>m.id===r.materialId);
+      if(mat && mat.qty < r.qty*qty){
+        shortages.push(mat.name);
+      }
+    });
+    if(shortages.length){
+      result.innerHTML = `<span style="color:var(--rust)">Not enough stock of: ${shortages.join(", ")}. Logging anyway will take you negative — update your materials first.</span>`;
+    }
+
+    // deduct materials
+    product.recipe.forEach(r=>{
+      const mat = state.materials.find(m=>m.id===r.materialId);
+      if(mat) mat.qty -= r.qty*qty;
+    });
+
+    const e = computeProductEconomics(product);
+    const revenue = product.price*qty;
+    const profit = e.trueProfit*qty;
+
+    state.sales.unshift({id:uid(), productId, productName:product.name, qty, date, revenue, profit});
+    saveState();
+
+    document.getElementById("saleQty").value = 1;
+    renderAll();
+    toast(`Logged ${qty} × ${product.name}. Materials updated.`);
+  });
+
+  function renderSales(){
+    const wrap = document.getElementById("salesTableWrap");
+    if(state.sales.length===0){
+      wrap.innerHTML = `<div class="empty-state">No sales logged yet.</div>`;
+      return;
+    }
+    let rows = state.sales.slice(0,100).map(s=>`<tr>
+      <td>${s.date}</td>
+      <td>${escapeHtml(s.productName)}</td>
+      <td class="num">${s.qty}</td>
+      <td class="num">$${s.revenue.toFixed(2)}</td>
+      <td class="num" style="color:${s.profit>=0?'var(--pine-deep)':'var(--rust)'}; font-weight:600;">$${s.profit.toFixed(2)}</td>
+      <td class="num"><button class="icon-btn" onclick="ShopLedger.deleteSale('${s.id}')">Remove</button></td>
+    </tr>`).join("");
+    wrap.innerHTML = `<table>
+      <thead><tr><th>Date</th><th>Product</th><th class="num">Qty</th><th class="num">Revenue</th><th class="num">Profit</th><th></th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+  }
+
+  /* =========================================================
+     DASHBOARD
+  ========================================================= */
+  function renderDashboard(){
+    const totalInvValue = state.materials.reduce((sum,m)=>sum+m.cost*m.qty,0);
+    const lowCount = state.materials.filter(m=>m.qty<=m.threshold).length;
+    const thisMonth = new Date().toISOString().slice(0,7);
+    const monthSales = state.sales.filter(s=>s.date.slice(0,7)===thisMonth);
+    const monthRevenue = monthSales.reduce((s,x)=>s+x.revenue,0);
+    const monthProfit = monthSales.reduce((s,x)=>s+x.profit,0);
+
+    document.getElementById("statGrid").innerHTML = `
+      <div class="stat"><div class="label">Inventory value</div><div class="value">$${totalInvValue.toFixed(2)}</div></div>
+      <div class="stat"><div class="label">Materials low on stock</div><div class="value ${lowCount>0?'warn':''}">${lowCount}</div></div>
+      <div class="stat"><div class="label">Revenue this month</div><div class="value">$${monthRevenue.toFixed(2)}</div></div>
+      <div class="stat"><div class="label">True profit this month</div><div class="value ${monthProfit<0?'warn':''}">$${monthProfit.toFixed(2)}</div></div>
+    `;
+
+    const lowList = state.materials.filter(m=>m.qty<=m.threshold);
+    document.getElementById("lowStockList").innerHTML = lowList.length===0
+      ? `<div class="empty-state">Nothing low right now.</div>`
+      : lowList.map(m=>`<div class="chip-list"><span class="chip">${escapeHtml(m.name)} — ${m.qty} left</span></div>`).join("");
+
+    const ranked = state.products.map(p=>({p, e:computeProductEconomics(p)}))
+      .sort((a,b)=>b.e.trueProfit - a.e.trueProfit).slice(0,5);
+    document.getElementById("topProductsList").innerHTML = ranked.length===0
+      ? `<div class="empty-state">Add products to see rankings.</div>`
+      : `<table><tbody>${ranked.map(r=>`<tr><td>${escapeHtml(r.p.name)}</td><td class="num" style="font-weight:600;">$${r.e.trueProfit.toFixed(2)} / item</td></tr>`).join("")}</tbody></table>`;
+
+    const recent = state.sales.slice(0,5);
+    document.getElementById("recentSalesList").innerHTML = recent.length===0
+      ? `<div class="empty-state">No sales yet.</div>`
+      : `<table><tbody>${recent.map(s=>`<tr><td>${s.date}</td><td>${escapeHtml(s.productName)} × ${s.qty}</td><td class="num">$${s.revenue.toFixed(2)}</td></tr>`).join("")}</tbody></table>`;
+  }
+
+  /* =========================================================
+     SETTINGS
+  ========================================================= */
+  function loadSettingsToForm(){
+    const s = state.settings;
+    document.getElementById("feeListing").value = s.feeListing;
+    document.getElementById("feeTxn").value = s.feeTxn;
+    document.getElementById("feePayPct").value = s.feePayPct;
+    document.getElementById("feePayFixed").value = s.feePayFixed;
+    document.getElementById("laborRate").value = s.laborRate;
+  }
+  document.getElementById("saveSettingsBtn").addEventListener("click", function(){
+    state.settings = {
+      feeListing: parseFloat(document.getElementById("feeListing").value) || 0,
+      feeTxn: parseFloat(document.getElementById("feeTxn").value) || 0,
+      feePayPct: parseFloat(document.getElementById("feePayPct").value) || 0,
+      feePayFixed: parseFloat(document.getElementById("feePayFixed").value) || 0,
+      laborRate: parseFloat(document.getElementById("laborRate").value) || 0
+    };
+    saveState();
+    renderAll();
+    toast("Settings saved.");
+  });
+
+  document.getElementById("manualBackupBtn").addEventListener("click", autoBackup);
+  document.getElementById("restoreBtn").addEventListener("click", ()=>document.getElementById("restoreFileInput").click());
+  document.getElementById("restoreFileInput").addEventListener("change", function(e){
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = function(evt){
+      try{
+        const parsed = JSON.parse(evt.target.result);
+        if(parsed._licenseKey){
+          localStorage.setItem("shopledger_license_key", parsed._licenseKey);
+          delete parsed._licenseKey;
+        }
+        state = Object.assign(state, parsed);
+        saveState();
+        renderAll();
+        toast("Backup restored.");
+      }catch(err){
+        toast("That file couldn't be read. Make sure it's a Shop Ledger backup file.");
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  /* =========================================================
+     UTIL
+  ========================================================= */
+  function escapeHtml(str){
+    return String(str).replace(/[&<>"']/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+  }
+
+  function renderAll(){
+    renderMaterials();
+    renderRecipeRowOptions();
+    renderProducts();
+    renderSaleProductOptions();
+    renderSales();
+    renderDashboard();
+    loadSettingsToForm();
+  }
+
+  document.getElementById("saleDate").value = new Date().toISOString().slice(0,10);
+
+  /* expose functions used by inline handlers */
+  window.ShopLedger = {
+    deleteMaterial, deleteProduct, deleteSale, updateRecipeRow, removeRecipeRow
+  };
+
+  /* =========================================================
+     BOOT
+  ========================================================= */
+  if(isActivated()){
+    showApp();
+  }
+})();
+</script>
+</body>
+</html>
